@@ -1,0 +1,113 @@
+<config-template xmlns="http://tail-f.com/ns/config/1.0"
+                 servicepoint="cpod-bgp-device-servicepoint">
+  <devices xmlns="http://tail-f.com/ns/ncs">
+    <device tags="nocreate">
+      <name>{/device}</name>
+      <config tags="merge">
+        <router xmlns="http://tail-f.com/ned/cisco-ios-xr">
+          <bgp>
+            <bgp-no-instance>
+              <id>64812</id>
+              <neighbor-group>
+                <name>CPOD_COMCAST_IPV4</name>
+                <remote-as>{/remote-as}</remote-as>
+                <description>IPv4 CPOD COMCAST VCCAP</description>
+                <password>
+                  <enc-type>clear</enc-type>
+                  <password>{/password}</password>
+                </password>
+                <address-family>
+                  <ipv4>
+                    <unicast>
+                      <route-policy>
+                        <direction>in</direction>
+                        <name>CPOD_POLICY_IN_IPV4</name>
+                      </route-policy>
+                      <route-policy>
+                        <direction>out</direction>
+                        <name>IPV4-XI-VCMTS-OUT-GEN3</name>
+                      </route-policy>
+                      <maximum-prefix>
+                        <max-prefix-limit>12000</max-prefix-limit>
+                        <threshold>75</threshold>
+                        <warning-only/>
+                      </maximum-prefix>
+                      <next-hop-self/>
+                      <default-originate/>
+                    </unicast>
+                  </ipv4>
+                </address-family>
+              </neighbor-group>
+            </bgp-no-instance>
+          </bgp>
+        </router>
+        <route-policy xmlns="http://tail-f.com/ned/cisco-ios-xr">
+          <name>CPOD_POLICY_IN_IPV4</name>
+          <value>  if destination in IPv4-COMCAST-CPE-PUBLIC then&#13;
+    set origin igp&#13;
+    set local-preference 300&#13;
+    set community IPv4-COMCAST-CPE-PUBLIC additive&#13;
+    set med 10&#13;
+  elseif destination in IPV4-ALL-PFX then&#13;
+    set origin igp&#13;
+    set local-preference 300&#13;
+    set community VCMTS-GEN3-COM additive&#13;
+    set med 10&#13;
+  else&#13;
+    drop&#13;
+  endif&#13;
+</value>
+        </route-policy>
+        <route-policy xmlns="http://tail-f.com/ned/cisco-ios-xr">
+          <name>IPV4-XI-VCMTS-OUT-GEN3</name>
+          <value>  if destination in (0.0.0.0/0) then&#13;
+    pass&#13;
+  else&#13;
+    drop&#13;
+  endif&#13;
+</value>
+        </route-policy>
+        <prefix-set xmlns="http://tail-f.com/ned/cisco-ios-xr">
+          <name>IPv4-COMCAST-CPE-PUBLIC</name>
+          <?foreach {/public-prefix}?>
+            <?if {ge and le}?>
+              <set><value>{concat(prefix, ' ge ', ge, ' le ', le)}</value></set>
+            <?elif {ge}?>
+              <set><value>{concat(prefix, ' ge ', ge)}</value></set>
+            <?elif {le}?>
+              <set><value>{concat(prefix, ' le ', le)}</value></set>
+            <?else?>
+              <set><value>{prefix}</value></set>
+            <?end?>
+          <?end?>
+        </prefix-set>
+        <prefix-set xmlns="http://tail-f.com/ned/cisco-ios-xr">
+          <name>IPV4-ALL-PFX</name>
+          <?foreach {/infrastructure-prefix}?>
+            <?if {ge and le}?>
+              <set><value>{concat(prefix, ' ge ', ge, ' le ', le)}</value></set>
+            <?elif {ge}?>
+              <set><value>{concat(prefix, ' ge ', ge)}</value></set>
+            <?elif {le}?>
+              <set><value>{concat(prefix, ' le ', le)}</value></set>
+            <?else?>
+              <set><value>{prefix}</value></set>
+            <?end?>
+          <?end?>
+          <?if {/include-allow-all = 'true'}?>
+            <set><value>0.0.0.0/0 le 32</value></set>
+          <?end?>
+        </prefix-set>
+        <community-set xmlns="http://tail-f.com/ned/cisco-ios-xr">
+          <name>IPv4-COMCAST-CPE-PUBLIC</name>
+          <set><value>64812:2005</value></set>
+          <set><value>64812:9000</value></set>
+        </community-set>
+        <community-set xmlns="http://tail-f.com/ned/cisco-ios-xr">
+          <name>VCMTS-GEN3-COM</name>
+          <set><value>64812:2005</value></set>
+        </community-set>
+      </config>
+    </device>
+  </devices>
+</config-template>

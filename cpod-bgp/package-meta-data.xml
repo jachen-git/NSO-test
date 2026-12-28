@@ -1,0 +1,5 @@
+<ncs-package xmlns="http://tail-f.com/ns/ncs-packages">
+  <name>cpod-bgp</name>
+  <package-version>1.0</package-version>
+  <description>Comcast CPOD IPv4 BGP services for IOS XR</description>
+</ncs-package>

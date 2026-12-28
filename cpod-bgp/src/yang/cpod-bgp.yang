@@ -1,0 +1,96 @@
+module cpod-bgp {
+  yang-version 1.1;
+  namespace "urn:example:cpod-bgp";
+  prefix cpod;
+
+  import ietf-inet-types { prefix inet; }
+  import tailf-common { prefix tailf; }
+  import tailf-ncs { prefix ncs; }
+
+  description
+    "Shared IOS XR CPOD BGP settings and individual neighbors.";
+
+  grouping prefixes {
+    leaf id {
+      type uint16;
+    }
+    leaf prefix {
+      type inet:ipv4-prefix;
+      mandatory true;
+    }
+    leaf ge {
+      type uint8 { range "0..32"; }
+      must ". >= number(substring-after(../prefix, '/'))" {
+        error-message "ge must be at least the prefix length.";
+      }
+    }
+    leaf le {
+      type uint8 { range "0..32"; }
+      must ". >= number(substring-after(../prefix, '/'))" {
+        error-message "le must be at least the prefix length.";
+      }
+      must "not(../ge) or . >= ../ge" {
+        error-message "le must be at least ge.";
+      }
+    }
+  }
+
+  list cpod-bgp-device {
+    key "device";
+    uses ncs:service-data;
+    ncs:servicepoint cpod-bgp-device-servicepoint;
+
+    leaf device {
+      type leafref {
+        path "/ncs:devices/ncs:device/ncs:name";
+      }
+    }
+    leaf remote-as {
+      type uint32 { range "1..4294967295"; }
+      mandatory true;
+    }
+    leaf password {
+      type tailf:aes-cfb-128-encrypted-string;
+      mandatory true;
+    }
+    list public-prefix {
+      key "id";
+      min-elements 1;
+      uses prefixes;
+    }
+    list infrastructure-prefix {
+      key "id";
+      uses prefixes;
+    }
+    leaf include-allow-all {
+      type boolean;
+      default false;
+      description
+        "Include 0.0.0.0/0 le 32 in IPV4-ALL-PFX.";
+    }
+    must "count(infrastructure-prefix) > 0 or include-allow-all = 'true'" {
+      error-message "Provide an infrastructure prefix or enable include-allow-all.";
+    }
+  }
+
+  list cpod-bgp-neighbor {
+    key "name";
+    unique "device address";
+    uses ncs:service-data;
+    ncs:servicepoint cpod-bgp-neighbor-servicepoint;
+
+    leaf name {
+      type string { length "1..255"; }
+    }
+    leaf device {
+      type leafref {
+        path "/cpod:cpod-bgp-device/cpod:device";
+      }
+      mandatory true;
+    }
+    leaf address {
+      type inet:ipv4-address;
+      mandatory true;
+    }
+  }
+}

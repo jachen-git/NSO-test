@@ -1,0 +1,24 @@
+<config-template xmlns="http://tail-f.com/ns/config/1.0"
+                 servicepoint="cpod-bgp-neighbor-servicepoint">
+  <devices xmlns="http://tail-f.com/ns/ncs">
+    <device tags="nocreate">
+      <name>{/device}</name>
+      <config tags="merge">
+        <router xmlns="http://tail-f.com/ned/cisco-ios-xr">
+          <bgp>
+            <bgp-no-instance>
+              <id>64812</id>
+              <neighbor>
+                <id>{/address}</id>
+                <description>IPv4 BGP session VCCAP-GEN3-CPOD</description>
+                <use>
+                  <neighbor-group>CPOD_COMCAST_IPV4</neighbor-group>
+                </use>
+              </neighbor>
+            </bgp-no-instance>
+          </bgp>
+        </router>
+      </config>
+    </device>
+  </devices>
+</config-template>
